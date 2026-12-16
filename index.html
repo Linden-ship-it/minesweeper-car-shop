@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Garaža Minesweeper – Avtoservis Klasika</title>
+<style>
+  :root{--bg:#2b2622;--panel:#3d342c;--tile:#6f8f86;--tile2:#64837b;--open:#d9cbb0;--open2:#d1c2a6;--orange:#e07a2b;--cream:#f3e9d2;--red:#c62828;--green:#1f6b3a;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg) repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 10px,transparent 10px 20px);color:var(--cream);
+    font-family:"Courier New",Courier,monospace;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px;user-select:none;-webkit-user-select:none}
+  .sign{background:linear-gradient(#b3261e,#8e1b16);border:4px solid #f0d68a;border-radius:10px;padding:6px 16px;text-align:center;box-shadow:0 4px 0 #0008, inset 0 0 12px #0006;margin:4px 0 10px}
+  .sign h1{margin:0;font-size:clamp(18px,5vw,30px);letter-spacing:2px;text-shadow:2px 2px 0 #0008;font-family:Impact,"Arial Black",sans-serif}
+  .sign small{color:#f0d68a;letter-spacing:3px;font-size:11px}
+  .panel{background:var(--panel);border:3px solid #8a7a66;border-radius:10px;padding:8px;box-shadow:inset 0 0 0 2px #0004,0 4px 10px #0007;max-width:100%}
+  .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+  .odo{background:#0d0d0d;border:3px solid #9a9a9a;border-radius:5px;padding:3px 6px;font-family:"Courier New",monospace;font-weight:bold;font-size:26px;color:#ff4b3a;letter-spacing:4px;
+    text-shadow:0 0 6px #ff3b2a;min-width:92px;text-align:center}
+  .odo.reset{cursor:pointer;font-size:24px;padding:3px 8px;color:#fff;text-shadow:none;background:#333;min-width:auto}
+  select,button{font-family:inherit;font-weight:bold;background:#e8dcc2;color:#2b2622;border:2px solid #8a7a66;border-radius:6px;padding:5px 8px;font-size:14px;cursor:pointer}
+  button.on{background:var(--orange);color:#fff}
+  .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:8px}
+  .boardwrap{overflow:auto;width:max-content;max-width:calc(100vw - 36px);margin:0 auto;max-width:calc(100vw - 36px);padding:4px;background:#222;border:3px solid #555;border-radius:6px;
+    background-image:linear-gradient(#2a2a2a 1px,transparent 1px),linear-gradient(90deg,#2a2a2a 1px,transparent 1px);background-size:20px 20px}
+  .board{display:grid;gap:2px;width:max-content;touch-action:manipulation}
+  .cell{width:var(--cs,34px);height:var(--cs,34px);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:calc(var(--cs,34px)*.58);
+    border-radius:3px;cursor:pointer;line-height:1}
+  .cell.h{background:linear-gradient(135deg,#7fa096,#5f7f76);box-shadow:inset 2px 2px 0 #a3c0b6,inset -2px -2px 0 #45635b, 0 0 0 1px #3a4f49}
+  .cell.h:hover{filter:brightness(1.08)}
+  .cell.o{background:var(--open);box-shadow:inset 0 0 0 1px #b6a789;color:#222}
+  .cell.o:nth-child(even){background:var(--open2)}
+  .cell.mine{background:#1a1a1a}
+  .cell.boom{background:var(--red)}
+  .n1{color:#1d4ed8}.n2{color:#15803d}.n3{color:#b91c1c}.n4{color:#5b21b6}.n5{color:#92400e}.n6{color:#0e7490}.n7{color:#111}.n8{color:#555}
+  .msg{min-height:26px;text-align:center;font-weight:bold;font-size:18px;margin-top:8px;color:#f0d68a}
+  .hint{font-size:11px;opacity:.75;text-align:center;margin-top:4px}
+  .modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:5;padding:10px}
+  .modal.show{display:flex}
+  .card{background:var(--panel);border:3px solid #f0d68a;border-radius:10px;padding:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto}
+  .card h2{margin:0 0 8px;font-family:Impact,sans-serif;letter-spacing:1px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:3px 5px;border-bottom:1px solid #8a7a6655;text-align:left}
+  td.t{text-align:right;font-variant-numeric:tabular-nums}
+  .tabs{display:flex;gap:4px;margin-bottom:6px}
+  input{font-family:inherit;font-size:16px;padding:5px;border-radius:5px;border:2px solid #8a7a66}
+  .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="sign"><h1>🔧 GARAŽA MINESWEEPER 🔧</h1><small>AVTOSERVIS KLASIKA · EST. 1994</small></div>
+
+<div class="panel">
+  <div class="bar">
+    <div class="odo" id="mines" title="Mines left">010</div>
+    <button class="odo reset" id="face" title="New game">🙂</button>
+    <div class="odo" id="time" title="Seconds">000</div>
+  </div>
+  <div class="tools">
+    <select id="diff" aria-label="Difficulty">
+      <option value="beginner">Beginner 9×9</option>
+      <option value="intermediate">Intermediate 16×16</option>
+      <option value="expert">Expert 30×16</option>
+    </select>
+    <button id="flagmode" title="Toggle flag mode (for touch)">🚩 Flag mode</button>
+    <button id="music" title="Music">🔇 Music</button>
+    <button id="lbBtn">🏆 Leaderboard</button>
+  </div>
+  <div class="boardwrap"><div class="board" id="board"></div></div>
+  <div class="msg" id="msg">Find the oil spills &amp; flat tires!</div>
+  <div class="hint">Click / tap = inspect · Right-click or long-press = mark with a cone 🚧 · Click a number to open its neighbours</div>
+</div>
+
+<div class="modal" id="winModal"><div class="card">
+  <h2>✅ Avto popravljen!</h2>
+  <div id="winText"></div>
+  <div class="row"><input id="nameIn" maxlength="12" placeholder="Your name (mehanik)"><button id="saveBtn">Save to leaderboard</button></div>
+</div></div>
+
+<div class="modal" id="lbModal"><div class="card">
+  <h2>🏆 Najboljši mehaniki</h2>
+  <div class="tabs" id="lbTabs"></div>
+  <table><thead><tr><th>#</th><th>Name</th><th class="t">Time</th><th>Date</th></tr></thead><tbody id="lbBody"></tbody></table>
+  <div class="row"><button id="lbClose">Close</button></div>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+const LEVELS={beginner:{w:9,h:9,m:10},intermediate:{w:16,h:16,m:40},expert:{w:30,h:16,m:99}};
+const LB_KEY="garaza_minesweeper_lb_v1";
+const $=id=>document.getElementById(id);
+const boardEl=$("board"),msgEl=$("msg"),faceEl=$("face");
+let diff="beginner",W,H,M,cells=[],started=false,over=false,flags=0,revealed=0,secs=0,timer=null,flagMode=false,firstIdx=-1;
+
+function pad(n){n=Math.max(-99,Math.min(999,n));return (n<0?"-":"")+String(Math.abs(n)).padStart(n<0?2:3,"0");}
+function idx(x,y){return y*W+x;}
+function neigh(i){const x=i%W,y=(i/W)|0,r=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H)r.push(idx(nx,ny));}return r;}
+
+function cellSize(){
+  const avail=Math.min(window.innerWidth-44,900);
+  let cs=Math.floor(avail/W)-2;
+  cs=Math.max(diff==="expert"?26:24,Math.min(cs,40));
+  return cs;
+}
+function newGame(){
+  const L=LEVELS[diff];W=L.w;H=L.h;M=L.m;
+  started=false;over=false;flags=0;revealed=0;secs=0;firstIdx=-1;clearInterval(timer);timer=null;
+  cells=Array.from({length:W*H},()=>({mine:false,open:false,flag:false,n:0}));
+  boardEl.style.gridTemplateColumns="repeat("+W+",var(--cs))";
+  boardEl.style.setProperty("--cs",cellSize()+"px");
+  boardEl.innerHTML="";
+  cells.forEach((c,i)=>{const d=document.createElement("div");d.className="cell h";d.dataset.i=i;boardEl.appendChild(d);});
+  faceEl.textContent="🙂";msgEl.textContent="Find the oil spills & flat tires!";
+  $("winModal").classList.remove("show");
+  updateHud();
+}
+function updateHud(){$("mines").textContent=pad(M-flags);$("time").textContent=pad(secs);}
+function placeMines(safe){
+  const banned=new Set([safe,...neigh(safe)]);
+  let pool=[];for(let i=0;i<cells.length;i++)if(!banned.has(i))pool.push(i);
+  let count=M;
+  if(pool.length<M){pool=[];for(let i=0;i<cells.length;i++)if(i!==safe)pool.push(i);}
+  for(let k=0;k<count;k++){const j=k+Math.floor(Math.random()*(pool.length-k));[pool[k],pool[j]]=[pool[j],pool[k]];cells[pool[k]].mine=true;}
+  cells.forEach((c,i)=>{c.n=neigh(i).filter(j=>cells[j].mine).length;});
+}
+function startTimer(){if(timer)return;timer=setInterval(()=>{secs++;if(secs>=999){secs=999;clearInterval(timer);}updateHud();},1000);}
+function render(i){
+  const c=cells[i],d=boardEl.children[i];
+  d.className="cell";d.textContent="";
+  if(c.open){
+    d.classList.add("o");
+    if(c.mine){d.classList.add("mine");d.textContent="🛢️";if(i===boomIdx)d.classList.add("boom");}
+    else if(c.n){d.textContent=c.n;d.classList.add("n"+c.n);}
+  }else{
+    d.classList.add("h");
+    if(c.flag)d.textContent="🚧";
+    else if(over&&c.mine){d.className="cell o mine";d.textContent="🛢️";}
+    if(over&&c.flag&&!c.mine)d.textContent="❌";
+  }
+}
+let boomIdx=-1;
+function renderAll(){for(let i=0;i<cells.length;i++)render(i);}
+
+function reveal(i){
+  if(over)return;const c=cells[i];
+  if(c.open){chord(i);return;}
+  if(c.flag)return;
+  if(!started){placeMines(i);started=true;firstIdx=i;startTimer();Music.sfx("start");}
+  if(c.mine){lose(i);return;}
+  const stack=[i];
+  while(stack.length){const k=stack.pop(),ck=cells[k];if(ck.open||ck.flag)continue;ck.open=true;revealed++;
+    if(ck.n===0)neigh(k).forEach(j=>{if(!cells[j].open&&!cells[j].mine)stack.push(j);});}
+  Music.sfx("click");
+  renderAll();checkWin();
+}
+function chord(i){
+  const c=cells[i];if(!c.n||!started)return;
+  const nb=neigh(i),f=nb.filter(j=>cells[j].flag).length;
+  if(f!==c.n)return;
+  for(const j of nb){if(over)return;if(!cells[j].open&&!cells[j].flag){if(cells[j].mine){lose(j);return;}
+    const stack=[j];while(stack.length){const k=stack.pop(),ck=cells[k];if(ck.open||ck.flag)continue;ck.open=true;revealed++;if(ck.n===0)neigh(k).forEach(q=>{if(!cells[q].open&&!cells[q].mine)stack.push(q);});}}}
+  Music.sfx("click");renderAll();checkWin();
+}
+function toggleFlag(i){
+  if(over)return;const c=cells[i];if(c.open)return;
+  if(!c.flag&&flags>=M+9)return;
+  c.flag=!c.flag;flags+=c.flag?1:-1;render(i);updateHud();Music.sfx("flag");
+}
+function lose(i){over=true;boomIdx=i;cells[i].open=true;clearInterval(timer);faceEl.textContent="😵";msgEl.textContent="💥 Počena guma! Game over – press 🙂 to try again.";renderAll();Music.sfx("boom");}
+function checkWin(){
+  if(revealed!==W*H-M)return;
+  over=true;clearInterval(timer);faceEl.textContent="😎";
+  cells.forEach(c=>{if(c.mine&&!c.flag){c.flag=true;flags++;}});updateHud();renderAll();
+  msgEl.textContent="✅ Avto popravljen! in "+secs+" s";
+  Music.sfx("win");
+  $("winText").textContent=diffName(diff)+" finished in "+secs+" seconds.";
+  $("nameIn").value=localStorage.getItem("garaza_minesweeper_name")||"";
+  setTimeout(()=>{$("winModal").classList.add("show");$("nameIn").focus();},400);
+}
+function diffName(d){return d.charAt(0).toUpperCase()+d.slice(1);}
+
+// input: click, right click, long press
+let lpTimer=null,lpFired=false,lpStart=null;
+boardEl.addEventListener("contextmenu",e=>{e.preventDefault();const t=e.target.closest(".cell");if(t)toggleFlag(+t.dataset.i);});
+boardEl.addEventListener("pointerdown",e=>{
+  const t=e.target.closest(".cell");if(!t)return;lpFired=false;
+  if(e.pointerType!=="mouse"){lpStart={x:e.clientX,y:e.clientY};lpTimer=setTimeout(()=>{lpFired=true;toggleFlag(+t.dataset.i);if(navigator.vibrate)navigator.vibrate(30);},380);}
+});
+boardEl.addEventListener("pointermove",e=>{if(lpStart&&Math.hypot(e.clientX-lpStart.x,e.clientY-lpStart.y)>12){clearTimeout(lpTimer);lpStart=null;}});
+boardEl.addEventListener("pointerup",()=>{clearTimeout(lpTimer);lpStart=null;});
+boardEl.addEventListener("pointercancel",()=>{clearTimeout(lpTimer);lpStart=null;lpFired=true;});
+boardEl.addEventListener("click",e=>{
+  const t=e.target.closest(".cell");if(!t)return;
+  if(lpFired){lpFired=false;return;}
+  const i=+t.dataset.i;
+  if(flagMode&&!cells[i].open)toggleFlag(i);else reveal(i);
+});
+
+faceEl.addEventListener("click",newGame);
+$("diff").addEventListener("change",e=>{diff=e.target.value;newGame();});
+$("flagmode").addEventListener("click",e=>{flagMode=!flagMode;e.currentTarget.classList.toggle("on",flagMode);});
+window.addEventListener("resize",()=>boardEl.style.setProperty("--cs",cellSize()+"px"));
+
+// leaderboard
+function loadLB(){try{return JSON.parse(localStorage.getItem(LB_KEY))||{};}catch(e){return {};}}
+function saveScore(d,name,time){const lb=loadLB();lb[d]=lb[d]||[];lb[d].push({name:name||"Anonimni",time:time,date:new Date().toLocaleDateString("sl-SI")});lb[d].sort((a,b)=>a.time-b.time);lb[d]=lb[d].slice(0,10);localStorage.setItem(LB_KEY,JSON.stringify(lb));}
+let lbView="beginner";
+function showLB(d){
+  lbView=d||diff;const lb=loadLB();
+  $("lbTabs").innerHTML="";
+  Object.keys(LEVELS).forEach(k=>{const b=document.createElement("button");b.textContent=diffName(k);b.classList.toggle("on",k===lbView);b.onclick=()=>showLB(k);$("lbTabs").appendChild(b);});
+  const rows=lb[lbView]||[];
+  $("lbBody").innerHTML=rows.length?rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td></td><td class='t'>"+r.time+" s</td><td>"+r.date+"</td></tr>").join(""):"<tr><td colspan='4'>No times yet – be the first mehanik!</td></tr>";
+  [...$("lbBody").querySelectorAll("tr")].forEach((tr,i)=>{if(rows[i])tr.children[1].textContent=rows[i].name;});
+  $("lbModal").classList.add("show");
+}
+$("lbBtn").addEventListener("click",()=>showLB(diff));
+$("lbClose").addEventListener("click",()=>$("lbModal").classList.remove("show"));
+$("lbModal").addEventListener("click",e=>{if(e.target===$("lbModal"))$("lbModal").classList.remove("show");});
+$("saveBtn").addEventListener("click",()=>{const n=$("nameIn").value.trim().slice(0,12);localStorage.setItem("garaza_minesweeper_name",n);saveScore(diff,n,secs);$("winModal").classList.remove("show");showLB(diff);});
+$("nameIn").addEventListener("keydown",e=>{if(e.key==="Enter")$("saveBtn").click();});
+
+// ---- music: nostalgic 8-bit garage groove, Web Audio, no files ----
+const Music=(()=>{
+  let ctx=null,master=null,on=false,timerId=null,step=0,nextT=0;
+  const tempo=104,stepDur=60/tempo/4; // 16th notes
+  // A minor bluesy workshop riff (MIDI notes, 0 = rest)
+  const bass=[45,0,45,52, 45,0,43,0, 48,0,48,55, 48,0,46,0, 50,0,50,57, 50,0,48,0, 52,0,50,48, 47,0,46,44];
+  const lead=[0,0,69,0, 72,0,0,74, 0,75,0,74, 72,0,69,0, 0,0,74,0, 77,0,0,76, 74,0,72,0, 71,0,68,0];
+  const mf=m=>440*Math.pow(2,(m-69)/12);
+  function ensure(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=0.22;master.connect(ctx.destination);}
+  function tone(freq,t,dur,type,vol){const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(master);o.start(t);o.stop(t+dur+0.02);}
+  function noise(t,dur,vol,hp){const len=Math.floor(ctx.sampleRate*dur),b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;const s=ctx.createBufferSource();s.buffer=b;const f=ctx.createBiquadFilter();f.type=hp?"highpass":"lowpass";f.frequency.value=hp?6000:180;const g=ctx.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);s.connect(f);f.connect(g);g.connect(master);s.start(t);}
+  function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(45,t+0.12);g.gain.setValueAtTime(0.9,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);o.connect(g);g.connect(master);o.start(t);o.stop(t+0.2);}
+  function schedule(){
+    while(nextT<ctx.currentTime+0.15){
+      const s=step%32,t=nextT;
+      if(bass[s])tone(mf(bass[s]),t,stepDur*1.6,"square",0.35);
+      if(lead[s])tone(mf(lead[s]),t,stepDur*1.8,"triangle",0.45);
+      if(s%8===0)kick(t);
+      if(s%8===4)noise(t,0.09,0.35,false);
+      if(s%2===1)noise(t,0.03,0.08,true);
+      nextT+=stepDur;step++;
+    }
+  }
+  function sfx(kind){
+    if(!on||!ctx)return;const t=ctx.currentTime;
+    if(kind==="click")tone(880,t,0.05,"square",0.15);
+    if(kind==="flag")tone(660,t,0.06,"square",0.2);
+    if(kind==="start")tone(330,t,0.08,"square",0.2);
+    if(kind==="boom"){noise(t,0.5,0.8,false);tone(90,t,0.5,"sawtooth",0.4);}
+    if(kind==="win")[60,64,67,72,76,79].forEach((m,i)=>tone(mf(m),t+i*0.09,0.18,"square",0.3));
+  }
+  function setOn(v){ensure();on=v;const b=$("music");b.textContent=(on?"🔊":"🔇")+" Music";b.classList.toggle("on",on);
+    if(on){ctx.resume();nextT=ctx.currentTime+0.05;timerId=setInterval(schedule,40);}else{clearInterval(timerId);}}
+  return {toggle(){setOn(!on);},sfx,isOn(){return on;}};
+})();
+$("music").addEventListener("click",()=>Music.toggle());
+
+// debug/test hook
+window.__game={get state(){return {diff,W,H,M,started,over,flags,revealed,secs,cells:cells.map(c=>({...c}))};},reveal,toggleFlag,newGame,saveScore,loadLB};
+
+newGame();
+})();
+</script>
+</body>
+</html>
