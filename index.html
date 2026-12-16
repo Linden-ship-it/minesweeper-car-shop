@@ -8,12 +8,12 @@
 <style>
   :root{--bg:#2b2622;--panel:#3d342c;--tile:#6f8f86;--tile2:#64837b;--open:#d9cbb0;--open2:#d1c2a6;--orange:#e07a2b;--cream:#f3e9d2;--red:#c62828;--green:#1f6b3a;}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{margin:0;background:var(--bg) repeating-linear-gradient(45deg,rgba(255,255,255,.02) 0 10px,transparent 10px 20px);color:var(--cream);
+  body{margin:0;background-color:#1a1410;background-image:linear-gradient(rgba(18,14,10,.28),rgba(18,14,10,.42)),url("bg/bg1.jpg");background-size:cover;background-position:center center;background-repeat:no-repeat;background-attachment:fixed;color:var(--cream);
     font-family:"Courier New",Courier,monospace;display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:10px;user-select:none;-webkit-user-select:none}
   .sign{background:linear-gradient(#b3261e,#8e1b16);border:4px solid #f0d68a;border-radius:10px;padding:6px 16px;text-align:center;box-shadow:0 4px 0 #0008, inset 0 0 12px #0006;margin:4px 0 10px}
   .sign h1{margin:0;font-size:clamp(18px,5vw,30px);letter-spacing:2px;text-shadow:2px 2px 0 #0008;font-family:Impact,"Arial Black",sans-serif}
   .sign small{color:#f0d68a;letter-spacing:3px;font-size:11px}
-  .panel{background:var(--panel);border:3px solid #8a7a66;border-radius:10px;padding:8px;box-shadow:inset 0 0 0 2px #0004,0 4px 10px #0007;max-width:100%}
+  .panel{background:rgba(45,38,32,.42);border:3px solid #8a7a66;border-radius:10px;padding:8px;box-shadow:inset 0 0 0 2px #0004,0 4px 10px #0007;max-width:100%}
   .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
   .odo{background:#0d0d0d;border:3px solid #9a9a9a;border-radius:5px;padding:3px 6px;font-family:"Courier New",monospace;font-weight:bold;font-size:26px;color:#ff4b3a;letter-spacing:4px;
     text-shadow:0 0 6px #ff3b2a;min-width:92px;text-align:center}
@@ -45,6 +45,15 @@
   .tabs{display:flex;gap:4px;margin-bottom:6px}
   input{font-family:inherit;font-size:16px;padding:5px;border-radius:5px;border:2px solid #8a7a66}
   .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .loseCard{text-align:center}
+  #restartBtn{font-size:20px;padding:10px 22px;background:var(--orange);color:#fff;border-color:#f0d68a;margin-top:6px}
+  @media (min-width:800px){
+    body{align-items:flex-end;padding-right:5vw;background-size:auto 100%;background-position:left center;}
+  }
+  @media (max-width:799px){
+    body{justify-content:flex-end;padding-top:38vh;background-position:center top;background-size:cover;}
+    .panel{background:rgba(45,38,32,.82);}
+  }
 </style>
 </head>
 <body>
@@ -77,6 +86,13 @@
   <div class="row"><input id="nameIn" maxlength="12" placeholder="Your name (mehanik)"><button id="saveBtn">Save to leaderboard</button></div>
 </div></div>
 
+
+<div class="modal" id="loseModal"><div class="card loseCard">
+  <h2>💥 Počena guma!</h2>
+  <p>Game over</p>
+  <div class="row" style="justify-content:center"><button id="restartBtn">Restart</button></div>
+</div></div>
+
 <div class="modal" id="lbModal"><div class="card">
   <h2>🏆 Najboljši mehaniki</h2>
   <div class="tabs" id="lbTabs"></div>
@@ -104,6 +120,7 @@ function cellSize(){
   return cs;
 }
 function newGame(){
+  const lm=$("loseModal"); if(lm) lm.classList.remove("show");
   const L=LEVELS[diff];W=L.w;H=L.h;M=L.m;
   started=false;over=false;flags=0;revealed=0;secs=0;firstIdx=-1;clearInterval(timer);timer=null;
   cells=Array.from({length:W*H},()=>({mine:false,open:false,flag:false,n:0}));
@@ -167,7 +184,7 @@ function toggleFlag(i){
   if(!c.flag&&flags>=M+9)return;
   c.flag=!c.flag;flags+=c.flag?1:-1;render(i);updateHud();Music.sfx("flag");
 }
-function lose(i){over=true;boomIdx=i;cells[i].open=true;clearInterval(timer);faceEl.textContent="😵";msgEl.textContent="💥 Počena guma! Game over – press 🙂 to try again.";renderAll();Music.sfx("boom");}
+function lose(i){over=true;boomIdx=i;cells[i].open=true;clearInterval(timer);faceEl.textContent="😵";msgEl.textContent="💥 Počena guma! Game over";renderAll();Music.sfx("boom");setTimeout(()=>{$("loseModal").classList.add("show");},350);}
 function checkWin(){
   if(revealed!==W*H-M)return;
   over=true;clearInterval(timer);faceEl.textContent="😎";
@@ -198,6 +215,7 @@ boardEl.addEventListener("click",e=>{
 });
 
 faceEl.addEventListener("click",newGame);
+$("restartBtn").addEventListener("click",()=>{newGame();});
 $("diff").addEventListener("change",e=>{diff=e.target.value;newGame();});
 $("flagmode").addEventListener("click",e=>{flagMode=!flagMode;e.currentTarget.classList.toggle("on",flagMode);});
 window.addEventListener("resize",()=>boardEl.style.setProperty("--cs",cellSize()+"px"));
@@ -262,6 +280,29 @@ $("music").addEventListener("click",()=>Music.toggle());
 window.__game={get state(){return {diff,W,H,M,started,over,flags,revealed,secs,cells:cells.map(c=>({...c}))};},reveal,toggleFlag,newGame,saveScore,loadLB};
 
 newGame();
+})();
+</script>
+
+<script>
+(function(){
+  var bgs = ["bg/bg1.jpg","bg/bg2.jpg","bg/bg3.jpg"];
+  var i = 0;
+  try { i = parseInt(localStorage.getItem("garaza_bg") || "0", 10) || 0; } catch(e) {}
+  function apply(n){
+    var pick = ((n % 3) + 3) % 3;
+    document.body.style.backgroundImage = 'linear-gradient(rgba(18,14,10,.28), rgba(18,14,10,.42)), url("' + bgs[pick] + '")';
+    document.body.dataset.bg = String(pick + 1);
+    try { localStorage.setItem("garaza_bg", String((pick + 1) % 3)); } catch(e) {}
+  }
+  apply(i);
+  var face = document.getElementById("face");
+  function nextBg(){
+    var cur = parseInt(document.body.dataset.bg || "1", 10);
+    apply(cur);
+  }
+  if (face) face.addEventListener("click", nextBg);
+  var restart = document.getElementById("restartBtn");
+  if (restart) restart.addEventListener("click", nextBg);
 })();
 </script>
 </body>
