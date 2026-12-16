@@ -4,7 +4,7 @@ const puppeteer = require("/tmp/pogledv2/node_modules/puppeteer-core");
   const b = await puppeteer.launch({executablePath:"/usr/bin/google-chrome",headless:"new",args:["--no-sandbox","--autoplay-policy=no-user-gesture-required"]});
   const p = await b.newPage();
   await p.setViewport({width:390,height:844,isMobile:true,hasTouch:true,deviceScaleFactor:2});
-  const errs=[]; p.on("console",m=>{if(m.type()==="error")errs.push(m.text())}); p.on("pageerror",e=>errs.push("pageerror: "+e.message));
+  const errs=[]; p.on("console",m=>{if(m.type()==="error")errs.push(m.text())}); p.on("response",r=>{if(r.status()>=400)errs.push(r.status()+" "+r.url())}); p.on("pageerror",e=>errs.push("pageerror: "+e.message));
   const url = process.argv[2] || "file:///workspace/personal/minesweeper/index.html";
   await p.goto(url,{waitUntil:"load"});
   await p.evaluate(()=>localStorage.clear()); await p.reload();
